@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">  
+<head>  
+<meta charset="UTF-8">  
+<title>App Redirection</title>     
+<script type="text/javascript">  
+// Browser and device detection
+var browser = {
+    versions: function() {
+        var u = navigator.userAgent || "";
+        return {
+            trident: u.indexOf('Trident') > -1,   // IE kernel
+            presto: u.indexOf('Presto') > -1,     // Opera kernel
+            webKit: u.indexOf('AppleWebKit') > -1, // Webkit kernel
+            gecko: u.indexOf('Gecko') > -1 && u.indexOf('KHTML') == -1, // Gecko kernel
+            mobile: !!u.match(/AppleWebKit.*Mobile.*/) || !!u.match(/AppleWebKit/),
+            ios: !!u.match(/\(i[^;]+;( U;)? CPU.+Mac OS X/),
+            android: u.indexOf('Android') > -1,
+            iPhone: u.indexOf('iPhone') > -1,
+            iPad: u.indexOf('iPad') > -1,
+            webApp: u.indexOf('Safari') == -1
+        };
+    }(),
+    language: (navigator.browserLanguage || navigator.language).toLowerCase()
+};
+
+// Detect domestic Android manufacturers
+function getAndroidManufacturer() {
+    var ua = navigator.userAgent || "";
+    if (/MI|Xiaomi/i.test(ua)) return 'Xiaomi';
+    if (/HUAWEI|HONOR/i.test(ua)) return 'Huawei';
+    if (/OPPO/i.test(ua)) return 'Oppo';
+    return 'Other';
+}
+
+// Detect if the device is in China via IP (optional, fallback)
+async function isChina() {
+    try {
+        const response = await fetch('https://ipapi.co/json/');
+        const data = await response.json();
+        return data.country === 'CN';
+    } catch(e) {
+        console.error(e);
+        return false;
+    }
+}
+
+// Automatic app redirection
+async function redirectApp() {
+    const inChina = await isChina();
+    const system = browser.versions;
+    var url = "";
+
+    // iOS devices
+    if (system.ios || system.iPhone || system.iPad) {
+        // You can customize for domestic iOS App Store if needed
+        url = "https://apps.apple.com/au/app/wisesorb/id6451382592";
+    }
+    // Android devices
+    else if (system.android) {
+        if (inChina) {
+            var manufacturer = getAndroidManufacturer();
+            switch(manufacturer) {
+                case 'Xiaomi':
+                    url = "https://app.mi.com/details?id=com.wisesorb.benben";
+                    break;
+                case 'Huawei':
+                    url = "https://appgallery.huawei.com/app/C109902453";
+                    break;
+                default:
+                    // Default for other domestic Android devices → QQ App Store
+                    url = "https://sj.qq.com/appdetail/com.wisesorb.benben";
+            }
+        } else {
+            // International Android → Google Play
+            url = "https://play.google.com/store/apps/details?id=com.wisesorben.benben&pli=1";
+        }
+    } else {
+        alert("This device is not supported.");
+        return;
+    }
+
+    if (url) {
+        // Delay 300ms to improve iOS redirect success
+        setTimeout(() => {
+            window.location.href = url;
+        }, 300);
+    }
+}
+
+// Run redirection after page load
+window.addEventListener('load', redirectApp);
+</script>  
+</head>  
+<body>  
+</body>  
+</html>
